@@ -192,10 +192,34 @@
       `).join("");
     }
 
-    async function fetchRuns() {
+    // Only prompt on user-driven loads; the 5s poll passes ask=false so it never spams prompts.
+    function getApiKey(ask) {
+      let apiKey = localStorage.getItem(API_KEY_STORAGE);
+      if (!apiKey && ask) {
+        apiKey = (prompt("Enter the API key (WEBHOOK_API_KEY):") || "").trim();
+        if (apiKey) {
+          localStorage.setItem(API_KEY_STORAGE, apiKey);
+        }
+      }
+      return apiKey;
+    }
+
+    async function fetchRuns(ask = true) {
+      const apiKey = getApiKey(ask);
+      if (!apiKey) {
+        runsEl.className = "empty";
+        runsEl.textContent = "API key required to view runs. Press Refresh to enter it.";
+        return;
+      }
       try {
-        const res = await fetch("/runs");
+        const res = await fetch("/runs", { headers: { "x-api-key": apiKey } });
         const data = await res.json();
+        if (res.status === 401) {
+          localStorage.removeItem(API_KEY_STORAGE);
+        }
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to load runs");
+        }
         renderRuns(data);
       } catch (error) {
         runsEl.className = "empty";
@@ -211,14 +235,10 @@
         return;
       }
 
-      let apiKey = localStorage.getItem(API_KEY_STORAGE);
+      const apiKey = getApiKey(true);
       if (!apiKey) {
-        apiKey = (prompt("Enter the API key (WEBHOOK_API_KEY) to queue runs:") || "").trim();
-        if (!apiKey) {
-          setStatus("API key is required.", true);
-          return;
-        }
-        localStorage.setItem(API_KEY_STORAGE, apiKey);
+        setStatus("API key is required.", true);
+        return;
       }
 
       setStatus("Queueing run...");
@@ -246,9 +266,9 @@
     }
 
     document.getElementById("submit").addEventListener("click", submitRun);
-    document.getElementById("refresh").addEventListener("click", fetchRuns);
-    fetchRuns();
-    setInterval(fetchRuns, 5000);
+    document.getElementById("refresh").addEventListener("click", () => fetchRuns(true));
+    fetchRuns(true);
+    setInterval(() => fetchRuns(false), 5000);
   </script>
 </body>
 </html>

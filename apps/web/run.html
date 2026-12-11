@@ -172,8 +172,18 @@
 
     async function loadRun() {
       try {
-        const res = await fetch(`/runs/${runId}`);
+        let apiKey = localStorage.getItem("synaptiq.apiKey");
+        if (!apiKey) {
+          apiKey = (prompt("Enter the API key (WEBHOOK_API_KEY):") || "").trim();
+          if (apiKey) {
+            localStorage.setItem("synaptiq.apiKey", apiKey);
+          }
+        }
+        const res = await fetch(`/runs/${runId}`, { headers: { "x-api-key": apiKey || "" } });
         const data = await res.json();
+        if (res.status === 401) {
+          localStorage.removeItem("synaptiq.apiKey");
+        }
         if (!res.ok) {
           throw new Error(data.error || "Failed to load run");
         }

@@ -3,6 +3,7 @@ import { callLLM } from "../llm/openai";
 export type ReviewResult = {
   approved: boolean;
   reason: string;
+  usage?: { prompt_tokens: number; completion_tokens: number };
 };
 
 function fallbackReview(output: string): ReviewResult {
@@ -44,11 +45,12 @@ export async function reviewStepOutput(step: string, output: string): Promise<Re
   const feedbackMatch = reviewText.match(/FEEDBACK:\s*(.*)/i);
 
   if (!/APPROVED:\s*(yes|no)/i.test(reviewText)) {
-    return fallbackReview(output);
+    return { ...fallbackReview(output), usage: result.usage };
   }
 
   return {
     approved,
-    reason: feedbackMatch?.[1]?.trim() || "No feedback provided."
+    reason: feedbackMatch?.[1]?.trim() || "No feedback provided.",
+    usage: result.usage
   };
 }

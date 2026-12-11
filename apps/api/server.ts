@@ -96,7 +96,11 @@ app.post("/webhook/run", async (req: any, reply) => {
   }
 });
 
-app.get("/runs", async () => {
+app.get("/runs", async (req: any, reply) => {
+  if (!hasValidApiKey(req)) {
+    return reply.code(401).send({ error: "Invalid API key" });
+  }
+
   const res = await pool.query(
     `SELECT
         agent_runs.*,
@@ -113,6 +117,10 @@ app.get("/runs", async () => {
 });
 
 app.get("/runs/:id", async (req: any, reply) => {
+  if (!hasValidApiKey(req)) {
+    return reply.code(401).send({ error: "Invalid API key" });
+  }
+
   const runId = Number(req.params.id);
   if (Number.isNaN(runId)) {
     return reply.code(400).send({ error: "Run id must be a number" });
