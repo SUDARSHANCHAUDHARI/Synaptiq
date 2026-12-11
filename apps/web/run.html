@@ -98,6 +98,8 @@
     const contentEl = document.getElementById("content");
     const loadingEl = document.getElementById("loadingState");
     const runId = window.location.pathname.split("/").pop();
+    // Drop a key that older versions saved in clear text; the key is now kept in memory only.
+    localStorage.removeItem("synaptiq.apiKey");
 
     function formatCurrency(value) {
       return new Intl.NumberFormat("en-US", {
@@ -172,7 +174,11 @@
 
     async function loadRun() {
       try {
-        const res = await fetch(`/runs/${runId}`);
+        const apiKey = (prompt("Enter the API key (WEBHOOK_API_KEY):") || "").trim();
+        if (!apiKey) {
+          throw new Error("API key required to view this run. Reload the page to enter it.");
+        }
+        const res = await fetch(`/runs/${runId}`, { headers: { "x-api-key": apiKey } });
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.error || "Failed to load run");
