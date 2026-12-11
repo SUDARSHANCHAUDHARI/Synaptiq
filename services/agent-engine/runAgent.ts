@@ -76,7 +76,7 @@ export async function runAgent(task: string, existingRunId?: number): Promise<Ru
         }
 
         const review = await reviewStepOutput(step.name, output);
-        const reviewCost = calcCost({ prompt_tokens: 0, completion_tokens: 0 });
+        const reviewCost = calcCost(review.usage ?? {});
         cost += reviewCost;
 
         if (review.approved) {
