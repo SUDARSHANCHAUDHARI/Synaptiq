@@ -10,6 +10,8 @@ import "dotenv/config";
 
 const app = Fastify({ logger: true });
 const port = Number(process.env.PORT) || 3001;
+// Only /webhook/run checks a key, so stay on loopback unless HOST is set explicitly.
+const host = (process.env.HOST ?? "").trim() || "127.0.0.1";
 const webhookApiKey = (process.env.WEBHOOK_API_KEY ?? "").trim();
 
 if (!webhookApiKey) {
@@ -172,8 +174,8 @@ async function startApi() {
     app.log.error(error, "Queue connection error");
   });
 
-  await app.listen({ port, host: "0.0.0.0" });
-  app.log.info(`API running on http://localhost:${port}`);
+  await app.listen({ port, host });
+  app.log.info(`API running on http://${host}:${port}`);
 }
 
 async function shutdown() {

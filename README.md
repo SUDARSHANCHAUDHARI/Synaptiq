@@ -104,7 +104,7 @@ Then smoke-test:
 
 ## Known Limits
 
-- No production auth on all public routes yet.
+- No production auth on all public routes yet. The API binds to `127.0.0.1` by default (`HOST` overrides it); only `/webhook/run` checks a key.
 - No rate limit on run creation yet.
 - No compiled `dist/` production pipeline yet.
 - Postgres/Redis local smoke is still required.
